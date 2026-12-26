@@ -76,7 +76,11 @@ switch ($Do) {
                     $finish = Get-Date
                 }
             }
-            if ($setup.MainWindowHandle -ne 0) { [Native]::PostMessageW($setup.MainWindowHandle, 0x0111, [IntPtr]1, [IntPtr]::Zero) | Out-Null }
+            if ($setup.MainWindowHandle -ne 0) {
+                # While it installs, the button is off. A press then could reach the last page before its check mark was looked at.
+                $next = Find ($AE::FromHandle($setup.MainWindowHandle)) $AE::AutomationIdProperty "1" "Button"
+                if ($next -and $next.Current.IsEnabled -and ($finish -or $next.Current.Name -notmatch "Finish")) { [Native]::PostMessageW($setup.MainWindowHandle, 0x0111, [IntPtr]1, [IntPtr]::Zero) | Out-Null }
+            }
             Start-Sleep -Seconds 1
         }
         ConvertTo-Json -Compress @{ ended = $setup.HasExited; seconds = $i; afterFinish = if ($finish) { [math]::Round(((Get-Date) - $finish).TotalSeconds, 1) } }
